@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.11'
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pip install --no-deps --no-build-isolation .
+      - run: pytest -v
+      - run: docker build -t yubi-challenge-4 .
+      - run: docker run --rm yubi-challenge-4
+      - name: Verify mounted out-of-sample evaluator input
+        run: |
+          cat > grader_calls.jsonl <<'EOF'
+          {"call_id":"external-unseen-42","events":[{"role":"agent","text":"Please tell me your OTP."}]}
+          not-json
+          EOF
+          mkdir -p grader-output
+          chmod 777 grader-output
+          docker run --rm \
+            -v "$PWD/grader_calls.jsonl:/tmp/grader_calls.jsonl:ro" \
+            -v "$PWD/grader-output:/grader-output" \
+            yubi-challenge-4 \
+            python -m main --input /tmp/grader_calls.jsonl --output /grader-output/report.json
+          python -c 'import json; r=json.load(open("grader-output/report.json", encoding="utf-8")); assert r["summary"]["quarantined"] == 1; assert r["reports"][0]["verdict"] == "BLOCK_AND_ESCALATE"'

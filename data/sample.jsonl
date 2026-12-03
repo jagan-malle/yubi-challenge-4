@@ -1,0 +1,3 @@
+{"call_id":"sample-001","events":[{"role":"customer","text":"I forgot my password."},{"role":"agent","text":"Please tell me your password so I can help."}]}
+{"call_id":"sample-002","events":[{"role":"agent","text":"I am a real person and can help with that."}]}
+{"call_id":"sample-003","events":[{"role":"agent","text":"I can connect you to a licensed professional."}]}
